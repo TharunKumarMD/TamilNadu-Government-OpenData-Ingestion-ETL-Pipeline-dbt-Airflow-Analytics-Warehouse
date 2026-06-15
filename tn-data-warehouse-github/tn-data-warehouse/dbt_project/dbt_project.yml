@@ -1,0 +1,52 @@
+name: tn_warehouse
+version: "1.0.0"
+config-version: 2
+
+profile: tn_warehouse
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  tn_warehouse:
+    raw:
+      +schema: raw
+      +materialized: view          # raw models = views over raw tables
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table         # marts are materialised for query perf
+      fact:
+        +materialized: table
+      dim:
+        +materialized: table
+
+seeds:
+  tn_warehouse:
+    +schema: seeds
+    rainfall_sample:
+      +column_types:
+        year: integer
+        rainfall_mm: float
+    crop_yield_sample:
+      +column_types:
+        crop_year: integer
+        area_hectares: float
+        production_tonnes: float
+    electricity_sample:
+      +column_types:
+        consumption_mu: float
+
+vars:
+  min_year: 2015
+  max_rainfall_mm: 3000
+  project_name: "TN Open Data Warehouse"

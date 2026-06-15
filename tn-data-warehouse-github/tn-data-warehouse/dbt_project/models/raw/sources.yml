@@ -1,0 +1,66 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw tables loaded by Python ingestion pipelines via Airflow"
+    schema: raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 45, period: day}
+      error_after: {count: 90, period: day}
+
+    tables:
+      - name: rainfall_raw
+        description: "Monthly district-wise rainfall in mm from data.gov.in"
+        columns:
+          - name: district_name
+            description: "Tamil Nadu district name"
+            tests: [not_null]
+          - name: year
+            description: "Calendar year"
+            tests: [not_null]
+          - name: month
+            description: "Month name (lowercase)"
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ["January","February","March","April","May","June",
+                           "July","August","September","October","November","December"]
+          - name: rainfall_mm
+            description: "Rainfall in millimetres"
+            tests: [not_null]
+
+      - name: crop_yield_raw
+        description: "Crop production statistics by district, season, crop from data.gov.in"
+        columns:
+          - name: district_name
+            tests: [not_null]
+          - name: crop_year
+            tests: [not_null]
+          - name: season
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ["Kharif", "Rabi", "Zaid", "Annual", "Whole Year", "Summer"]
+          - name: crop_name
+            tests: [not_null]
+          - name: yield_kg_per_hectare
+            description: "Derived: production_tonnes * 1000 / area_hectares"
+
+      - name: electricity_raw
+        description: "Monthly electricity consumption by district and consumer category"
+        columns:
+          - name: district_name
+            tests: [not_null]
+          - name: financial_year
+            tests: [not_null]
+          - name: month
+            tests: [not_null]
+          - name: consumer_category
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ["Domestic", "Commercial", "Industrial", "Agricultural", "Others"]
+          - name: consumption_mu
+            description: "Electricity consumption in Million Units (MU)"
+            tests: [not_null]

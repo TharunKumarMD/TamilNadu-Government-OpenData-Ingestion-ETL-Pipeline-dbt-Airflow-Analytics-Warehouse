@@ -1,0 +1,110 @@
+version: 2
+
+models:
+  - name: stg_rainfall
+    description: "Cleaned monthly rainfall records. One row per district-year-month."
+    columns:
+      - name: district_name
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+      - name: rainfall_mm
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 3000
+
+  - name: stg_crop_yield
+    description: "Cleaned crop production records."
+    columns:
+      - name: district_name
+        tests: [not_null]
+      - name: crop_year
+        tests: [not_null]
+      - name: yield_kg_per_hectare
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100000
+              inclusive: true
+
+  - name: stg_electricity
+    description: "Cleaned electricity consumption records."
+    columns:
+      - name: district_name
+        tests: [not_null]
+      - name: consumption_mu
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+
+  - name: dim_district
+    description: "District dimension — 38 Tamil Nadu districts with population and geography."
+    columns:
+      - name: district_sk
+        description: "Surrogate key (MD5 hash of district_name)"
+        tests: [unique, not_null]
+      - name: district_name
+        tests: [unique, not_null]
+      - name: region
+        tests:
+          - accepted_values:
+              values: ["North", "South", "Central", "West", "East", "Delta"]
+
+  - name: fact_rainfall
+    description: "Monthly rainfall fact. Grain: district + year + month."
+    columns:
+      - name: rainfall_sk
+        tests: [unique, not_null]
+      - name: district_name
+        tests: [not_null]
+      - name: rainfall_mm
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 3000
+
+  - name: fact_crop_yield
+    description: "Crop production fact. Grain: district + crop_year + season + crop_name."
+    columns:
+      - name: crop_yield_sk
+        tests: [unique, not_null]
+      - name: district_name
+        tests: [not_null]
+      - name: area_hectares
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+
+  - name: fact_electricity
+    description: "Monthly electricity consumption fact."
+    columns:
+      - name: electricity_sk
+        tests: [unique, not_null]
+      - name: consumption_mu
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+
+  - name: mart_district_summary
+    description: >
+      Primary analytical mart. Annual summary per district combining
+      rainfall, crop yield, and electricity with composite agri-stress score.
+    columns:
+      - name: district_name
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
+      - name: agri_stress_score
+        description: "Composite score 0-100. Lower = healthier district."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
